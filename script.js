@@ -356,7 +356,7 @@
           plugins: {
             legend: {
               position: "bottom",
-              labels: { color: colors.text, usePointStyle: true },
+              labels: { color: colors.text, usePointStyle: true, padding: 16 },
             },
             tooltip: {
               backgroundColor: colors.tooltipBg,
@@ -378,7 +378,7 @@
       });
     }
 
-    // 3. Horizontal Bar Chart Pergeseran Poin (2003 -> 2018)
+    // 3. Horizontal Bar Chart Pergeseran Poin (2003 -> 2018) dengan Legend Meningkat / Menurun
     const deltaCtx = document.getElementById("deltaBarChart");
     if (deltaCtx) {
       const deltas = INDICATORS.map((i) => i.values[i.values.length - 1] - i.values[0]);
@@ -388,9 +388,15 @@
           labels: ["Televisi", "Olahraga", "Koran/Majalah", "Radio"],
           datasets: [
             {
-              label: "Perubahan (poin %)",
-              data: deltas,
-              backgroundColor: deltas.map((d) => (d >= 0 ? colors.amber : colors.crimson)),
+              label: "Meningkat (+ poin)",
+              data: deltas.map((d) => (d >= 0 ? d : null)),
+              backgroundColor: colors.amber,
+              borderRadius: 6,
+            },
+            {
+              label: "Menurun (- poin)",
+              data: deltas.map((d) => (d < 0 ? d : null)),
+              backgroundColor: colors.crimson,
               borderRadius: 6,
             },
           ],
@@ -400,23 +406,34 @@
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: { display: false },
+            legend: {
+              display: true,
+              position: "bottom",
+              labels: { color: colors.text, usePointStyle: true, padding: 16 },
+            },
             tooltip: {
               backgroundColor: colors.tooltipBg,
+              filter: (item) => item.parsed.x !== null,
               callbacks: {
                 label: (ctx) => {
                   const val = ctx.parsed.x;
-                  return ` Perubahan: ${val >= 0 ? "+" : ""}${val} poin persentase`;
+                  if (val === null) return null;
+                  return ` ${ctx.dataset.label}: ${val >= 0 ? "+" : ""}${val} poin persentase`;
                 },
               },
             },
           },
           scales: {
             x: {
+              stacked: true,
               ticks: { color: colors.text, callback: (v) => `${v > 0 ? "+" : ""}${v}` },
               grid: { color: colors.grid },
             },
-            y: { ticks: { color: colors.text }, grid: { display: false } },
+            y: {
+              stacked: true,
+              ticks: { color: colors.text },
+              grid: { display: false },
+            },
           },
         },
       });
@@ -440,9 +457,8 @@
     }
 
     if (deltaChart) {
-      deltaChart.data.datasets[0].backgroundColor = deltaChart.data.datasets[0].data.map((d) =>
-        d >= 0 ? colors.amber : colors.crimson
-      );
+      deltaChart.data.datasets[0].backgroundColor = colors.amber;
+      deltaChart.data.datasets[1].backgroundColor = colors.crimson;
     }
 
     [trendChart, compareChart, deltaChart].forEach((chart) => {
